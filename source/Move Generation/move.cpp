@@ -6,6 +6,21 @@ struct Move{
     int8_t from;
     int8_t to;
 };
+
+//converts a given a number to 2D coordinates
+struct Coord_2D{
+    int8_t from[2];
+    int8_t to[2];
+    Coord_2D(int source, int destination){
+        from[0]=abs(source/8);
+        from[1]=abs(source%8);
+        to[0]=abs(destination/8);
+        to[1]=abs(destination%8);
+    }
+    int index(int row, int col){
+        return (row * 8) + col;
+    }
+};
 bool isWhitePiece(char piece){
     if(piece>='A' && piece <= 'Z'){
         return true;
@@ -127,7 +142,15 @@ bool canBishopMove(
     int to){
 
     if(board[from]!='B' || board[from]!='b'){return false;}
-    
+    Coord_2D Coord = {from,to};
+    while(Coord.to[0]>=Coord.from[0] && Coord.to[1]>=Coord.from[1]){
+        if(board[Coord.index(Coord.from[0],Coord.from[1])] + 7) != '.'){return false;}
+        else{
+
+            Coord.from[0]++;
+            Coord.from[1]++;
+        }
+    }
     return false;
 }
 int main(){

@@ -136,23 +136,57 @@ bool canKnightMove(const std::array<char, 64>& board,
                        return false;
                    }
 
+char piece_type(int num, const std::array<char,64> &board){
+    if(board[num]=='.'){
+        return '.';
+    }
+    else if(isWhitePiece(board[num])){
+        return 'W';
+    }
+    return 'B';
+}
+
 bool canBishopMove(
     const std::array<char, 64>& board,
     int from,
-    int to){
-
-    if(board[from]!='B' || board[from]!='b'){return false;}
-    Coord_2D Coord = {from,to};
-    while(Coord.to[0]>=Coord.from[0] && Coord.to[1]>=Coord.from[1]){
-        if(board[Coord.index(Coord.from[0],Coord.from[1])] + 7) != '.'){return false;}
-        else{
-
-            Coord.from[0]++;
-            Coord.from[1]++;
-        }
+    int to
+){
+    if(from < 0 || from >= 64 || to < 0 || to >= 64){
+        return false;
     }
-    return false;
+
+    if(board[from] != 'B' && board[from] != 'b'){
+        return false;
+    }
+    Coord_2D Coord = {from, to};
+
+    int rowDiff = Coord.to[0] - Coord.from[0];
+    int colDiff = Coord.to[1] - Coord.from[1];
+
+    if(abs(rowDiff) != abs(colDiff) || rowDiff == 0){
+        return false;
+    }
+
+    int rowStep = (rowDiff > 0) ? 1 : -1;
+    int colStep = (colDiff > 0) ? 1 : -1;
+
+    int row = Coord.from[0] + rowStep;
+    int col = Coord.from[1] + colStep;
+
+    while(row != Coord.to[0] && col != Coord.to[1]){
+
+        if(board[Coord.index(row, col)] != '.'){
+            return false;
+        }
+        row += rowStep;
+        col += colStep;
+    }
+    if(piece_type(to, board) == piece_type(from, board)){
+        return false;
+    }
+    return true;
 }
+
 int main(){
     std::array<char,64> board{
         'r','n','b','q','k','b','n','r',

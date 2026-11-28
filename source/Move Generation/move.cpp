@@ -187,6 +187,32 @@ bool canBishopMove(
     return true;
 }
 
+bool canRookMove(const std::array<char,64> &board,
+        int from,
+        int to){
+    if(from < 0 || from >=64 || to < 0 || to>= 64){return false;}
+    if(board[from] != 'R' && board[from] != 'r'){return false;}
+    if(from==to){return false;}
+    Coord_2D coord = {from,to};
+    if(coord.from[0] == coord.to[0]){
+        if(piece_type(from,board) == piece_type(to,board)){return false;}
+        while(coord.from[1] != coord.to[1]){
+            coord.from[1] += coord.from[1] < coord.to[1] ? +1 : -1;
+            if(coord.from[1] == coord.to[1]){return true;}
+            if(board[coord.index(coord.from[0], coord.from[1])] != '.'){return false;}
+        }
+    }
+    if(coord.from[1] == coord.to[1]){
+        if(piece_type(from,board) == piece_type(to,board)){return false;}
+        while(coord.from[0] != coord.to[0]){
+            coord.from[0] += coord.from[0] < coord.to[0] ? +1 : -1;
+            if(coord.from[0] == coord.to[0]){return true;}
+            if(board[coord.index(coord.from[0], coord.from[1])] != '.'){return false;}
+        }
+    }
+    return false;
+}
+
 int main(){
     std::array<char,64> board{
         'r','n','b','q','k','b','n','r',

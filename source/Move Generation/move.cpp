@@ -149,14 +149,14 @@ char piece_type(int num, const std::array<char,64> &board){
 bool canBishopMove(
     const std::array<char, 64>& board,
     int from,
-    int to
+    int to,
+    bool piece_check = true
 ){
     if(from < 0 || from >= 64 || to < 0 || to >= 64){
         return false;
     }
-
-    if(board[from] != 'B' && board[from] != 'b'){
-        return false;
+    if(piece_check){
+        if(board[from] != 'B' && board[from] != 'b') {return false;}
     }
     Coord_2D Coord = {from, to};
 
@@ -189,9 +189,12 @@ bool canBishopMove(
 
 bool canRookMove(const std::array<char,64> &board,
         int from,
-        int to){
+        int to,
+        bool piece_check = true){
     if(from < 0 || from >=64 || to < 0 || to>= 64){return false;}
+    if(piece_check){
     if(board[from] != 'R' && board[from] != 'r'){return false;}
+    }
     if(from==to){return false;}
     Coord_2D coord = {from,to};
     if(coord.from[0] == coord.to[0]){
@@ -210,6 +213,15 @@ bool canRookMove(const std::array<char,64> &board,
             if(board[coord.index(coord.from[0], coord.from[1])] != '.'){return false;}
         }
     }
+    return false;
+}
+
+bool canQueenMove(const std::array<char,64> &board,
+        int from,
+        int to){
+    if(from < 0 || from >=64 || to < 0 || to >= 64){return false;}
+    if(board[from] != 'Q' && board[from] != 'q'){return false;}
+    if(canRookMove(board,from,to,false) || canBishopMove(board,from,to,false)){return true;}
     return false;
 }
 

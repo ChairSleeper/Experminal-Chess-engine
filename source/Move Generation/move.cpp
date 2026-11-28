@@ -235,6 +235,34 @@ bool canKingMove(const std::array<char,64> &board,
     return true;
 }
 
+bool canPieceMove(const std::array<char,64> &board,
+        int from,
+        int to){
+    if(from < 0 || from >= 64 || to <0 || to >= 64){return false;}
+    switch (board[from]){
+        case 'p':
+        case 'P':
+            return canPawnCapture(board,from,to) || canMovePawnForward(board,from,to);
+        case 'n':
+        case 'N':
+            return canKnightMove(board,from,to);
+        case 'b':
+        case 'B':
+            return canBishopMove(board,from,to);
+        case 'r':
+        case 'R':
+            return canRookMove(board,from,to);
+        case 'q':
+        case 'Q':
+            return canQueenMove(board,from,to);
+        case 'k':
+        case 'K':
+            return canKingMove(board,from,to);
+        default:
+            return false;
+    }
+}
+
 int main(){
     std::array<char,64> board{
         'r','n','b','q','k','b','n','r',

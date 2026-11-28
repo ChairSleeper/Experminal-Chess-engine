@@ -1,3 +1,4 @@
 cutechess/
 .DS_Store
 *.DS_Store
+source/Move Generation/move

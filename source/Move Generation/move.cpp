@@ -41,55 +41,51 @@ bool isEmptySquare(char piece){
 }
 
 bool canMovePawnForward(
-    const std::array<char, 64>& board,
+    const std::array<char,64>& board,
     int from,
     int to
 ){
-    if(from < 0 || from >= 64 || to < 0 || to >= 64){
-        return false;//because some idiot asked me to do it
-    }
-    if( board[from]=='P'){
-        if(from >=8 && from<=15){
-            if(to-from==16){
-                if(board[from+8] == '.' && board[from+16] == '.'){
-                    return true;
-                }
-            }else if(to-from==8){
-                if(board[from+8] == '.'){
+    if(from <0 || from >=64 || to <0 || to >=64){return false;}
+    if(board[from] == 'P'){
+        if(from >= 48 && from <= 55){
+            if(from-to == 16){
+                if(board[from-8] == '.' && board[from-16] == '.'){return true;}
+            }
+            else if(from-to == 8){
+                if(board[from-8] == '.'){
                     return true;
                 }
             }
-        } 
+        }
         else{
-            if(from<=55 && board[from+8]=='.' && to-from==8){
-                return true;//expected an instant promotion
-            }else{
-                return false;
+            if(from >=8 && from-to == 8 && board[from-8] == '.'){
+                return true;
             }
         }
         return false;
     }
-//For black, because i keep on forgetting
-    else if(board[from]=='p'){
-        if(from<=55 && from>=48){
-            if(from-to==16 && board[from-8]=='.' && board[from-16] == '.'){
-                return true;
-            }else if(from-to==8 && board[from-8]=='.'){
-                return true;
+    else if(board[from] == 'p'){
+        if(from >= 8 && from <= 15){
+            if(to-from == 16){
+                if(board[from+8] == '.' && board[from+16] == '.'){
+                    return true;
+                }
+            }
+            else if(to-from == 8){
+                if(board[from+8] == '.'){
+                    return true;
+                }
             }
         }
         else{
-            if( from>=8 && board[from-8]=='.' && from-to==8){
+            if(from <=55 && to - from == 8 && board[from+8] == '.'){
                 return true;
-            }else{
-                return false;
             }
-            return false;
         }
+        return false;
     }
     return false;
 }
-
 
 bool canPawnCapture(const std::array<char,64> & board,
     int from,
@@ -99,13 +95,13 @@ bool canPawnCapture(const std::array<char,64> & board,
         }
         if(board[from]=='P' && board[to]!='.'){
             if(board[to]>='a' && board[to]<='z')
-                if((to-from==9 || to-from==7) &&
+                if((from-to==9 || from-to==7) &&
                     ((to%8 - from%8)==1 || (to%8 - from%8)==-1)){
                     return true;
                 }
             }else if(board[from]=='p' && board[to]!='.'){
                 if(board[to]>='A' && board[to]<='Z'){
-                    if((from-to==9 || from-to==7) && 
+                    if((to-from==9 || to-from==7) && 
                         ((to%8 - from%8)==1 || (to%8 - from%8)==-1)){
                         return true;
                     }
@@ -223,6 +219,20 @@ bool canQueenMove(const std::array<char,64> &board,
     if(board[from] != 'Q' && board[from] != 'q'){return false;}
     if(canRookMove(board,from,to,false) || canBishopMove(board,from,to,false)){return true;}
     return false;
+}
+
+bool canKingMove(const std::array<char,64> &board,
+        int from,
+        int to){
+    if(from < 0 || from >= 64 || to <0 || to >= 64){return false;}
+    if(board[from] != 'K' && board[from] != 'k'){return false;}
+    if(from == to){return false;}
+    Coord_2D Coord = {from,to};
+    int rowDiff = std::abs(Coord.to[0] - Coord.from[0]);
+    int colDiff = std::abs(Coord.to[1] - Coord.from[1]);
+    if(rowDiff >1 || colDiff>1){return false;}
+    if(piece_type(from,board) == piece_type(to,board)){return false;}
+    return true;
 }
 
 int main(){

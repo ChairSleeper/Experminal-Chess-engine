@@ -263,6 +263,43 @@ bool canPieceMove(const std::array<char,64> &board,
     }
 }
 
+bool isSquareAttacked(const std::array<char,64> &board,
+        int to,
+        char attackerColor){
+    if(to<0 || to>=64){return false;}//i have no idea why i added it, a habit maybe?
+    for(int i=0;i<64;i++){
+        if(piece_type(i,board)==attackerColor){
+            if(canPieceMove(board,i,to)){
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool isInCheck(const std::array<char,64> &board,
+        char kingColor){
+    char kingChar = (kingColor=='W') ? 'K' : 'k';
+    char enemyColor = (kingColor=='W') ? 'B' : 'W';
+    for(int i = 0;i<64;i++){
+        if(board[i]==kingChar){
+            return isSquareAttacked(board,i,enemyColor);
+        }
+    }
+    return false;
+}
+
+bool isLegalMove(const std::array<char,64> &board,
+        int from,
+        int to){
+    if(!canPieceMove(board,from,to)){return false;}
+    char movingSide = piece_type(from,board);
+    std::array <char,64> tempboard = board;
+    tempboard[to]=tempboard[from];
+    tempboard[from]='.';
+    return !isInCheck(tempboard,movingSide);
+}
+
 int main(){
     std::array<char,64> board{
         'r','n','b','q','k','b','n','r',

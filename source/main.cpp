@@ -53,7 +53,7 @@ Move askMove(const std::vector<Move>& moves) {
     }
 }
 
-int eval(const std::array<char,64> board){
+int eval(const std::array<char,64> &board){
     int Pawn = 100;
     int Rook = 500;
     int Knight = 300;
@@ -62,19 +62,90 @@ int eval(const std::array<char,64> board){
     int King = 9999;
     int whiteTotal=0;
     int blackTotal=0;
+    static const std::array <int,64> PawnTable = 
+                    {0,0,0,0,0,0,0,0,
+                     50,50,50,50,50,50,50,50,
+                     10,10,20,30,30,20,10,10,
+                     5,5,10,25,25,10,5,5,
+                     0,0,0,20,20,0,0,0,
+                     5,-5,-10,0,0,-10,-5,5,
+                     5,10,10,-20,-20,10,10,5,
+                     0,0,0,0,0,0,0,0};
+    
+    static const std::array <int,64> KnightTable = 
+                    {-50,-40,-30,-30,-30,-30,-40,-50,
+                     -40,-20,0,0,0,0,-20,-40,
+                     -30,0,10,15,15,10,0,-30,
+                     -30,5,15,20,20,15,5,-30,
+                     -30,0,15,20,20,15,0,-30,
+                     -30,5,10,15,15,10,5,-30,
+                     -40,-20,0,5,5,0,-20,-40,
+                     -50,-40,-30,-30,-30,-30,-40,-50};
+    
+    static const std::array <int,64> BishopTable = 
+                    {-20,-10,-10,-10,-10,-10,-10,-20,
+                     -10,0,0,0,0,0,0,-10,
+                     -10,0,5,10,10,5,0,-10,
+                     -10,5,5,10,10,5,5,-10,
+                     -10,0,10,10,10,10,0,-10,
+                     -10,10,10,10,10,10,10,-10,
+                     -10,5,0,0,0,0,5,-10,
+                     -20,-10,-10,-10,-10,-10,-10,-20};
+    
+    static const std::array <int,64> RookTable = 
+                    {0,0,0,0,0,0,0,0,
+                     5,10,10,10,10,10,10,5,
+                     -5,0,0,0,0,0,0,-5,
+                     -5,0,0,0,0,0,0,-5,
+                     -5,0,0,0,0,0,0,-5,
+                     -5,0,0,0,0,0,0,-5,
+                     -5,0,0,0,0,0,0,-5,
+                     0,0,0,5,5,0,0,0};
+    
+    static const std::array <int,64> QueenTable = 
+                    {-20,-10,-10,-5,-5,-10,-10,-20,
+                     -10,0,0,0,0,0,0,-10,
+                     -10,0,5,5,5,5,0,-10,
+                     -5,0,5,5,5,5,0,-5,
+                     0,0,5,5,5,5,0,-5,
+                     -10,5,5,5,5,5,0,-10,
+                     -10,0,5,0,0,0,0,-10,
+                     -20,-10,-10,-5,-5,-10,-10,-20};
+    
+    static const std::array <int,64> KingMiddleTable = 
+                    {-30,-40,-40,-50,-50,-40,-40,-30,
+                     -30,-40,-40,-50,-50,-40,-40,-30,
+                     -30,-40,-40,-50,-50,-40,-40,-30,
+                     -30,-40,-40,-50,-50,-40,-40,-30,
+                     -20,-30,-30,-40,-40,-30,-30,-20,
+                     -10,-20,-20,-20,-20,-20,-20,-10,
+                     20,20,0,0,0,0,20,20,
+                     20,30,10,0,0,10,30,20};
+    
+    static const std::array <int,64> KingEndTable = 
+                    {-50,-40,-30,-20,-20,-30,-40,-50,
+                     -30,-20,-10,0,0,-10,-20,-30,
+                     -30,-10,20,30,30,20,-10,-30,
+                     -30,-10,30,40,40,30,-10,-30,
+                     -30,-10,30,40,40,30,-10,-30,
+                     -30,-10,20,30,30,20,-10,-30,
+                     -30,-30,0,0,0,0,-30,-30,
+                     -50,-30,-30,-30,-30,-30,-30,-50};
+
     for(int i=0;i<64;i++){
-        if(board[i]=='p'){blackTotal+=Pawn;}
-        if(board[i]=='r'){blackTotal+=Rook;}
-        if(board[i]=='n'){blackTotal+=Knight;}
-        if(board[i]=='b'){blackTotal+=Bishop;}
-        if(board[i]=='q'){blackTotal+=Queen;}
-        if(board[i]=='k'){blackTotal+=King;}
-        if(board[i]=='P'){whiteTotal+=Pawn;}
-        if(board[i]=='R'){whiteTotal+=Rook;}
-        if(board[i]=='N'){whiteTotal+=Knight;}
-        if(board[i]=='B'){whiteTotal+=Bishop;}
-        if(board[i]=='Q'){whiteTotal+=Queen;}
-        if(board[i]=='K'){whiteTotal+=King;}
+        int mirror=(7-(i/8))*8+(i % 8);
+        if(board[i]=='p'){blackTotal+=Pawn + (PawnTable[mirror]);}
+        if(board[i]=='r'){blackTotal+=Rook + (RookTable[mirror]);}
+        if(board[i]=='n'){blackTotal+=Knight + (KnightTable[mirror]);}
+        if(board[i]=='b'){blackTotal+=Bishop + (BishopTable[mirror]);}
+        if(board[i]=='q'){blackTotal+=Queen + (QueenTable[mirror]);}
+        if(board[i]=='k'){blackTotal+=King + (KingMiddleTable[mirror]);}
+        if(board[i]=='P'){whiteTotal+=Pawn + (PawnTable[i]);}
+        if(board[i]=='R'){whiteTotal+=Rook + (RookTable[i]);}
+        if(board[i]=='N'){whiteTotal+=Knight + (KnightTable[i]);}
+        if(board[i]=='B'){whiteTotal+=Bishop + (BishopTable[i]);}
+        if(board[i]=='Q'){whiteTotal+=Queen + (QueenTable[i]);}
+        if(board[i]=='K'){whiteTotal+=King + (KingMiddleTable[i]);}
     }
     if(blackTotal==whiteTotal){return 0;}
     if(blackTotal>whiteTotal){return (-1 * (blackTotal-whiteTotal));}
@@ -85,7 +156,7 @@ struct bestMove{
     Move move;
 };
 
-int minimax(std::array<char,64> &board,int depth,char turn){
+int minimax(std::array<char,64> &board,int depth,char turn,int alpha,int beta){
     if(depth==0){
         int score = eval(board);
         return score;
@@ -101,8 +172,10 @@ int minimax(std::array<char,64> &board,int depth,char turn){
         for(int i=0;i<moves.size();i++){
             std::array<char,64> temp = board;
             makeMove(temp,moves[i]);
-            int score = minimax(temp,depth-1,'B');
+            int score = minimax(temp,depth-1,'B',alpha,beta);
             if(score>best){best = score;}
+            if(alpha<best){alpha=best;}
+            if(beta<=alpha){break;}
         }
         return best;
     }
@@ -116,8 +189,10 @@ int minimax(std::array<char,64> &board,int depth,char turn){
         for(int i=0;i<moves.size();i++){
             std::array<char,64> temp = board;
             makeMove(temp,moves[i]);
-            int score = minimax(temp,depth-1,'W');
+            int score = minimax(temp,depth-1,'W',alpha,beta);
             if(score<best){best = score;}
+            if(best<beta){beta=best;}
+            if(beta<=alpha){break;}
         }
         return best;
     }
@@ -128,7 +203,7 @@ Move findBestMove(const std::array<char,64> &board, const std::vector<Move> &mov
     std::vector<bestMove> r;
     for(int i=0;i<moves.size();i++){
         makeMove(temp,moves[i]);
-        r.push_back({minimax(temp,2,(turn=='W' ? 'B' : 'W')),moves[i]});
+        r.push_back({minimax(temp,3,(turn=='W' ? 'B' : 'W'),-999999,999999),moves[i]});
         temp=board;
     }
     int random = rand() % r.size();

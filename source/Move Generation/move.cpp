@@ -1,12 +1,8 @@
+#include "move.h"
 #include <cstdint>
 #include <cstdlib>
 #include<array>
-#include<iostream>
-struct Move{
-    int8_t from;
-    int8_t to;
-};
-
+#include <vector>
 //converts a given a number to 2D coordinates
 struct Coord_2D{
     int8_t from[2];
@@ -300,17 +296,21 @@ bool isLegalMove(const std::array<char,64> &board,
     return !isInCheck(tempboard,movingSide);
 }
 
-int main(){
-    std::array<char,64> board{
-        'r','n','b','q','k','b','n','r',
-        'p','p','p','p','p','p','p','p', 
-        '.','.','.','.','.','.','.','.',
-        '.','.','.','.','.','.','.','.',
-        '.','.','.','.','.','.','.','.',
-        '.','.','.','.','.','.','.','.',
-        'P','P','P','P','P','P','P','P',
-        'R','N','B','Q','K','B','N','R'
-    };
-    std::cout<<"<----------------Tests------------------->"<<std::endl;
-    return EXIT_SUCCESS;
+std::vector<Move> generateLegalMoves(const std::array<char,64>& board, char side){
+    std::vector<Move> moves;
+    for(int i=0;i<64;i++){
+       if(side==piece_type(i,board)){
+           for(int j=0;j<64;j++){
+               if(isLegalMove(board,i,j)){
+                  moves.push_back({i,j});
+               }
+           }
+       }
+   }
+    return moves;
+}
+
+void makeMove(std::array<char,64> & board, Move m){
+   board[m.to] = board[m.from];
+   board[m.from] = '.';
 }

@@ -7,8 +7,13 @@ struct Move {
     int from;
     int to;
 };
-
+struct CastlingRights{
+    bool WhiteKingSide = true;
+    bool WhiteQueenSide = true;
+    bool BlackKingSide = true;
+    bool BlackQueenSide = true;
+};
 bool isInCheck(const std::array<char,64> & board, char kingColor);
-bool isLegalMove(const std::array<char,64>& board, int from, int to);
-std::vector<Move> generateLegalMoves(const std::array<char,64>& board, char side);
-void makeMove(std::array<char,64>& board, Move m);
+bool isLegalMove(const std::array<char,64>& board, int from, int to, const CastlingRights& cast);
+std::vector<Move> generateLegalMoves(const std::array<char,64>& board, char side, const CastlingRights& cast);
+void makeMove(std::array<char,64>& board, Move m, CastlingRights& cast);

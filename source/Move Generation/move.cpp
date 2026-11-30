@@ -216,24 +216,68 @@ bool canQueenMove(const std::array<char,64> &board,
     if(canRookMove(board,from,to,false) || canBishopMove(board,from,to,false)){return true;}
     return false;
 }
+bool canKingCastle(const std::array<char, 64>& board, int from, int to, const CastlingRights& cast) {
+    if (board[from] == 'K' && from == 60) {
+        if (isInCheck(board, 'W')){return false;}
 
-bool canKingMove(const std::array<char,64> &board,
-        int from,
-        int to){
-    if(from < 0 || from >= 64 || to <0 || to >= 64){return false;}
+        if (to == 62) { // White kingside (e1 -> g1)
+            if (!cast.WhiteKingSide){return false;}
+            if (board[61] != '.' || board[62] != '.' || board[63] != 'R') return false;
+            std::array<char, 64> temp = board;
+            temp[61] = 'K';
+            temp[60] = '.';
+            return !isInCheck(temp, 'W');
+        }
+        if (to == 58) { // White queenside (e1 -> c1)
+            if (!cast.WhiteQueenSide){return false;}
+            if (board[59] != '.' || board[58] != '.' || board[57] != '.' || board[56] != 'R') return false;
+            std::array<char, 64> temp = board;
+            temp[59] = 'K';
+            temp[60] = '.';
+            return !isInCheck(temp, 'W');
+        }
+    }
+
+    if (board[from] == 'k' && from == 4) {
+        if (isInCheck(board, 'B')){return false;}
+        if (to == 6) { // Black kingside (e8 -> g8)
+            if (!cast.BlackKingSide) return false;
+            if (board[5] != '.' || board[6] != '.' || board[7] != 'r') return false;
+            std::array<char, 64> temp = board;
+            temp[5] = 'k';
+            temp[4] = '.';
+            return !isInCheck(temp, 'B');
+        }
+        if (to == 2) { // Black queenside (e8 -> c8)
+            if (!cast.BlackQueenSide) return false;
+            if (board[3] != '.' || board[2] != '.' || board[1] != '.' || board[0] != 'r') return false;
+            std::array<char, 64> temp = board;
+            temp[3] = 'k';
+            temp[4] = '.';
+            return !isInCheck(temp, 'B');
+        }
+    }
+    return false;
+}
+bool canKingMove(const std::array<char, 64>& board, int from, int to, const CastlingRights& cast) {
+    if(from < 0 || from >= 64 || to < 0 || to >= 64){return false;}
     if(board[from] != 'K' && board[from] != 'k'){return false;}
     if(from == to){return false;}
     Coord_2D Coord = {from,to};
     int rowDiff = std::abs(Coord.to[0] - Coord.from[0]);
     int colDiff = std::abs(Coord.to[1] - Coord.from[1]);
-    if(rowDiff >1 || colDiff>1){return false;}
+    if(rowDiff == 0 && colDiff == 2) {
+        return canKingCastle(board, from, to, cast);
+    }
+    if(rowDiff > 1 || colDiff > 1){return false;}
     if(piece_type(from,board) == piece_type(to,board)){return false;}
     return true;
 }
 
 bool canPieceMove(const std::array<char,64> &board,
         int from,
-        int to){
+        int to,
+        const CastlingRights& cast = {false, false, false, false}){
     if(from < 0 || from >= 64 || to <0 || to >= 64){return false;}
     switch (board[from]){
         case 'p':
@@ -253,7 +297,7 @@ bool canPieceMove(const std::array<char,64> &board,
             return canQueenMove(board,from,to);
         case 'k':
         case 'K':
-            return canKingMove(board,from,to);
+            return canKingMove(board, from, to, cast);
         default:
             return false;
     }
@@ -287,21 +331,22 @@ bool isInCheck(const std::array<char,64> &board,
 
 bool isLegalMove(const std::array<char,64> &board,
         int from,
-        int to){
-    if(!canPieceMove(board,from,to)){return false;}
+        int to,
+        const CastlingRights& cast){
+    if(!canPieceMove(board,from,to,cast)){return false;}
     char movingSide = piece_type(from,board);
-    std::array <char,64> tempboard = board;
+    std::array<char,64> tempboard = board;
     tempboard[to]=tempboard[from];
     tempboard[from]='.';
     return !isInCheck(tempboard,movingSide);
 }
 
-std::vector<Move> generateLegalMoves(const std::array<char,64>& board, char side){
+std::vector<Move> generateLegalMoves(const std::array<char,64>& board, char side, const CastlingRights& cast){
     std::vector<Move> moves;
     for(int i=0;i<64;i++){
        if(side==piece_type(i,board)){
            for(int j=0;j<64;j++){
-               if(isLegalMove(board,i,j)){
+               if(isLegalMove(board,i,j,cast)){
                   moves.push_back({i,j});
                }
            }
@@ -310,7 +355,38 @@ std::vector<Move> generateLegalMoves(const std::array<char,64>& board, char side
     return moves;
 }
 
-void makeMove(std::array<char,64> & board, Move m){
-   board[m.to] = board[m.from];
-   board[m.from] = '.';
+void makeMove(std::array<char, 64>& board, Move m, CastlingRights& cast) {
+    char piece = board[m.from];
+    if(piece == 'K' && m.from == 60){
+        if(m.to == 62){
+            board[61] = 'R';
+            board[63] = '.';
+        }else if(m.to == 58){
+            board[59] = 'R';
+            board[56] = '.';
+        }
+    }else if(piece == 'k' && m.from == 4){
+        if(m.to==6){
+            board[5] = 'r';
+            board[7] = '.';
+        }else if(m.to ==2){
+            board[3] = 'r';
+            board[0] = '.';
+        }
+    }
+    board[m.to] = piece;
+    board[m.from] = '.';
+    if(piece =='P' && m.to < 8) board[m.to] = 'Q';
+    if(piece == 'p' && m.to >= 56) board[m.to] = 'q';
+    if(piece=='K') {
+        cast.WhiteKingSide = false;
+        cast.WhiteQueenSide = false;
+    }else if(piece == 'k') {
+        cast.BlackKingSide = false;
+        cast.BlackQueenSide = false;
+    }
+    if(m.from == 63 || m.to == 63){cast.WhiteKingSide = false;}
+    if(m.from == 56 || m.to == 56){cast.WhiteQueenSide = false;}
+    if(m.from == 7  || m.to == 7){cast.BlackKingSide = false;}
+    if(m.from == 0  || m.to == 0){cast.BlackQueenSide = false;}
 }

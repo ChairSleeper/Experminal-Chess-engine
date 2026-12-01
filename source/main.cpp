@@ -156,76 +156,66 @@ struct bestMove{
     Move move;
 };
 
-int minimax(std::array<char,64> &board,int depth,char turn,int alpha,int beta,CastlingRights cast){
+int minimax(std::array<char,64>& board,int depth,char side,int alpha,int beta,CastlingRights cast,int epSquare){
     if(depth==0){
-        int score = eval(board);
-        return score;
+        return eval(board);
     }
-    std::vector<Move> moves = generateLegalMoves(board,turn,cast);
-    if(turn=='W'){
-        int best = -999999;
-        if(moves.size()==0 && isInCheck(board,turn)){
-            return -999999;
-        }else if(moves.size()==0){
-            return 0;//stalemate
+    std::vector<Move> moves = generateLegalMoves(board,side,cast,epSquare);
+    if(moves.empty()){
+        if(isInCheck(board,side)){
+            return (side=='W') ? -99999 - depth : 99999 + depth;
         }
-        for(int i=0;i<moves.size();i++){
+        return 0;
+    }
+    if(side=='W'){
+        int maxEval = -100000;
+        for(int i=0;i<(int)moves.size();i++){
             std::array<char,64> temp = board;
             CastlingRights tempCast = cast;
-            makeMove(temp,moves[i],tempCast);
-            int score = minimax(temp,depth-1,'B',alpha,beta,tempCast);
-            if(score>best){best = score;}
-            if(alpha<best){alpha=best;}
+            int tempEp = epSquare;
+            makeMove(temp,moves[i],tempCast,tempEp);
+            int score = minimax(temp,depth-1,'B',alpha,beta,tempCast,tempEp);
+            if(score>maxEval){maxEval = score;}
+            if(score>alpha){alpha = score;}
             if(beta<=alpha){break;}
         }
-        return best;
-    }
-    else{
-        int best = 999999;
-        if(moves.size()==0 && isInCheck(board,turn)){
-            return 999999;
-        }else if(moves.size()==0){
-            return 0;//stalemate
-        }
-        for(int i=0;i<moves.size();i++){
+        return maxEval;
+    }else{
+        int minEval = 100000;
+        for(int i=0;i<(int)moves.size();i++){
             std::array<char,64> temp = board;
             CastlingRights tempCast = cast;
-            makeMove(temp,moves[i],tempCast);
-            int score = minimax(temp,depth-1,'W',alpha,beta,tempCast);
-            if(score<best){best = score;}
-            if(best<beta){beta=best;}
+            int tempEp = epSquare;
+            makeMove(temp,moves[i],tempCast,tempEp);
+            int score = minimax(temp,depth-1,'W',alpha,beta,tempCast,tempEp);
+            if(score<minEval){minEval = score;}
+            if(score<beta){beta = score;}
             if(beta<=alpha){break;}
         }
-        return best;
+        return minEval;
     }
 }
 
-Move findBestMove(const std::array<char,64> &board,const std::vector<Move> &moves,char turn,const CastlingRights &cast){
-    std::array<char,64> temp = board;
-    CastlingRights tempCast = cast;
-    std::vector<bestMove> r;
-    for(int i=0;i<moves.size();i++){
-        makeMove(temp,moves[i],tempCast);
-        r.push_back({minimax(temp,3,(turn=='W' ? 'B' : 'W'),-999999,999999,tempCast),moves[i]});
-        temp=board;
-        tempCast=cast;
+Move findBestMove(const std::array<char,64>& board,const std::vector<Move>& moves,char side,const CastlingRights& cast,int epSquare){
+    std::vector<int> scores(moves.size());
+    char oppSide = (side=='W') ? 'B' : 'W';
+    for(int i=0;i<(int)moves.size();i++){
+        std::array<char,64> temp = board;
+        CastlingRights tempCast = cast;
+        int tempEp = epSquare;
+        makeMove(temp,moves[i],tempCast,tempEp);
+        scores[i] = minimax(temp,2,oppSide,-100000,100000,tempCast,tempEp);
     }
-    int random = rand() % r.size();
-    bestMove best = r[random];
-    for(int j=0;j<moves.size();j++){
-        if(turn == 'W'){
-            if(r[j].score > best.score){
-                best = {r[j].score,r[j].move};
-            }
+    int bestIdx = 0;
+    for(int j=1;j<(int)moves.size();j++){
+        if(side=='W'){
+            if(scores[j]>scores[bestIdx]){bestIdx = j;}
         }else{
-            if(r[j].score < best.score){
-                best = {r[j].score,r[j].move};
-            }
+            if(scores[j]<scores[bestIdx]){bestIdx = j;}
         }
     }
-    return best.move;
+    return moves[bestIdx];
 }
-
 
 bool isDraw(const std::array<char, 64>& board) {
     int minor = 0;
@@ -255,6 +245,7 @@ int main(){
         'R','N','B','Q','K','B','N','R'
     };
     CastlingRights cast;
+    int epSquare = -1;
     int mode = 1;
     std::cout << "1. Play\n2. Auto\nMode: ";
     std::cin >> mode;
@@ -278,7 +269,7 @@ int main(){
             std::cout << "Draw.\n";
             break;
         }
-        std::vector<Move> moves = generateLegalMoves(board,turn,cast);
+        std::vector<Move> moves = generateLegalMoves(board,turn,cast,epSquare);
         if(moves.empty()){
             if(isInCheck(board,turn)){
                 std::cout << "Checkmate! " << (turn == 'W' ? "Black" : "White") << " wins.\n";
@@ -294,11 +285,11 @@ int main(){
                 break;
             }
         }else{
-            move = findBestMove(board,moves,turn,cast);
+            move = findBestMove(board,moves,turn,cast,epSquare);
             std::cout << "Move " << ply << " (" << turn << "): "
                       << toSquare(move.from) << toSquare(move.to) << "\n";
         }
-        makeMove(board,move,cast);
+        makeMove(board,move,cast,epSquare);
         std::cout << "Eval : "<<eval(board)<<std::endl;
         printBoard(board);
         if(isDraw(board)){

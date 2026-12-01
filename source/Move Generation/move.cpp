@@ -362,9 +362,15 @@ std::vector<Move> generateLegalMoves(const std::array<char,64>& board,char side,
     return moves;
 }
 
-
-void makeMove(std::array<char,64>& board,Move m,CastlingRights& cast,int& epSquare){
+void makeMove(std::array<char,64>& board,Move m,CastlingRights& cast,int& epSquare,int& halfMoveClock){
     char piece = board[m.from];
+    bool isCapture = (board[m.to]!='.');
+
+    if(piece=='P' || piece=='p' || isCapture){
+        halfMoveClock = 0;
+    }else{
+        halfMoveClock++;
+    }
 
     if(piece=='P' && m.to==epSquare){
         board[m.to+8] = '.';
@@ -414,4 +420,4 @@ void makeMove(std::array<char,64>& board,Move m,CastlingRights& cast,int& epSqua
     if(m.from==56 || m.to==56){cast.WhiteQueenSide = false;}
     if(m.from==7 || m.to==7){cast.BlackKingSide = false;}
     if(m.from==0 || m.to==0){cast.BlackQueenSide = false;}
-} 
+}

@@ -156,7 +156,37 @@ struct bestMove{
     Move move;
 };
 
-int minimax(std::array<char,64>& board,int depth,char side,int alpha,int beta,CastlingRights cast,int epSquare){
+std::string makePositionKey(const std::array<char,64>& board,char side,const CastlingRights& cast,int epSquare){
+    std::string key(board.begin(),board.end());
+    key += side;
+    key += cast.WhiteKingSide ? 'K' : '-';
+    key += cast.WhiteQueenSide ? 'Q' : '-';
+    key += cast.BlackKingSide ? 'k' : '-';
+    key += cast.BlackQueenSide ? 'q' : '-';
+    key += std::to_string(epSquare);
+    return key;
+}
+
+int countRepetitions(const std::vector<std::string>& history,const std::string& key){
+    int count = 0;
+    for(int i=0;i<(int)history.size();i++){
+        if(history[i]==key){count++;}
+    }
+    return count;
+}
+
+int minimax(std::array<char,64>& board,int depth,char side,int alpha,int beta,CastlingRights cast,int epSquare,int halfMoveClock,std::vector<std::string>& history){
+    if(halfMoveClock>=100){
+        return 0;
+    }
+    if(history.size()>1){
+        const std::string& currentKey = history.back();
+        for(int i=0;i<(int)history.size()-1;i++){
+            if(history[i]==currentKey){
+                return 0;
+            }
+        }
+    }
     if(depth==0){
         return eval(board);
     }
@@ -173,8 +203,11 @@ int minimax(std::array<char,64>& board,int depth,char side,int alpha,int beta,Ca
             std::array<char,64> temp = board;
             CastlingRights tempCast = cast;
             int tempEp = epSquare;
-            makeMove(temp,moves[i],tempCast,tempEp);
-            int score = minimax(temp,depth-1,'B',alpha,beta,tempCast,tempEp);
+            int tempClock = halfMoveClock;
+            makeMove(temp,moves[i],tempCast,tempEp,tempClock);
+            history.push_back(makePositionKey(temp,'B',tempCast,tempEp));
+            int score = minimax(temp,depth-1,'B',alpha,beta,tempCast,tempEp,tempClock,history);
+            history.pop_back();
             if(score>maxEval){maxEval = score;}
             if(score>alpha){alpha = score;}
             if(beta<=alpha){break;}
@@ -186,8 +219,11 @@ int minimax(std::array<char,64>& board,int depth,char side,int alpha,int beta,Ca
             std::array<char,64> temp = board;
             CastlingRights tempCast = cast;
             int tempEp = epSquare;
-            makeMove(temp,moves[i],tempCast,tempEp);
-            int score = minimax(temp,depth-1,'W',alpha,beta,tempCast,tempEp);
+            int tempClock = halfMoveClock;
+            makeMove(temp,moves[i],tempCast,tempEp,tempClock);
+            history.push_back(makePositionKey(temp,'W',tempCast,tempEp));
+            int score = minimax(temp,depth-1,'W',alpha,beta,tempCast,tempEp,tempClock,history);
+            history.pop_back();
             if(score<minEval){minEval = score;}
             if(score<beta){beta = score;}
             if(beta<=alpha){break;}
@@ -196,15 +232,18 @@ int minimax(std::array<char,64>& board,int depth,char side,int alpha,int beta,Ca
     }
 }
 
-Move findBestMove(const std::array<char,64>& board,const std::vector<Move>& moves,char side,const CastlingRights& cast,int epSquare){
+Move findBestMove(const std::array<char,64>& board,const std::vector<Move>& moves,char side,const CastlingRights& cast,int epSquare,int halfMoveClock,std::vector<std::string>& history){
     std::vector<int> scores(moves.size());
     char oppSide = (side=='W') ? 'B' : 'W';
     for(int i=0;i<(int)moves.size();i++){
         std::array<char,64> temp = board;
         CastlingRights tempCast = cast;
         int tempEp = epSquare;
-        makeMove(temp,moves[i],tempCast,tempEp);
-        scores[i] = minimax(temp,2,oppSide,-100000,100000,tempCast,tempEp);
+        int tempClock = halfMoveClock;
+        makeMove(temp,moves[i],tempCast,tempEp,tempClock);
+        history.push_back(makePositionKey(temp,oppSide,tempCast,tempEp));
+        scores[i] = minimax(temp,2,oppSide,-100000,100000,tempCast,tempEp,tempClock,history);
+        history.pop_back();
     }
     int bestIdx = 0;
     for(int j=1;j<(int)moves.size();j++){
@@ -231,7 +270,6 @@ bool isDraw(const std::array<char, 64>& board) {
     return minor <= 1; 
 }
 
-
 int main(){
     srand(time(0));
     std::array<char,64> board = {
@@ -246,6 +284,10 @@ int main(){
     };
     CastlingRights cast;
     int epSquare = -1;
+    int halfMoveClock = 0;
+    char turn = 'W';
+    std::vector<std::string> positionHistory;
+    positionHistory.push_back(makePositionKey(board,turn,cast,epSquare));
     int mode = 1;
     std::cout << "1. Play\n2. Auto\nMode: ";
     std::cin >> mode;
@@ -254,14 +296,13 @@ int main(){
     if(mode == 1){
         std::cout << "Side (W/B): ";
         std::cin >> player;
-        if(player == 'b') player = 'B';
-        if(player != 'B') player = 'W';
+        if(player == 'b'){player = 'B';}
+        if(player != 'B'){player = 'W';}
     }else{
         std::cout << "Max moves: ";
         std::cin >> limit;
-        if(limit <= 0) limit = 100;
+        if(limit <= 0){limit = 100;}
     }
-    char turn = 'W';
     int ply = 1;
     printBoard(board);
     while(true){
@@ -285,18 +326,31 @@ int main(){
                 break;
             }
         }else{
-            move = findBestMove(board,moves,turn,cast,epSquare);
+            move = findBestMove(board,moves,turn,cast,epSquare,halfMoveClock,positionHistory);
             std::cout << "Move " << ply << " (" << turn << "): "
                       << toSquare(move.from) << toSquare(move.to) << "\n";
         }
-        makeMove(board,move,cast,epSquare);
-        std::cout << "Eval : "<<eval(board)<<std::endl;
+        makeMove(board,move,cast,epSquare,halfMoveClock);
+        std::cout << "Eval : " << eval(board) << std::endl;
         printBoard(board);
+        turn = (turn == 'W') ? 'B' : 'W';
+        if(halfMoveClock == 0){
+            positionHistory.clear();
+        }
+        std::string currentKey = makePositionKey(board,turn,cast,epSquare);
+        positionHistory.push_back(currentKey);
+        if(countRepetitions(positionHistory,currentKey) >= 3){
+            std::cout << "Draw by threefold repetition!\n";
+            break;
+        }
+        if(halfMoveClock >= 100){
+            std::cout << "Draw by 50-move rule!\n";
+            break;
+        }
         if(isDraw(board)){
             std::cout << "Draw (not enough pieces).\n";
             break;
         }
-        turn = (turn == 'W') ? 'B' : 'W';
         ply++;
     }
     return 0;

@@ -1,2 +1,1 @@
-50 moves draw rule
-Fix the shuffling loop
+Add move ordering and Quiescence search

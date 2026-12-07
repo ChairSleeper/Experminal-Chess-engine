@@ -5,6 +5,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include "UCI/uci.h"
 
 std::string toSquare(int idx) {
     char file = 'a' + (idx % 8);
@@ -270,7 +271,11 @@ bool isDraw(const std::array<char, 64>& board) {
     return minor <= 1; 
 }
 
-int main(){
+int main(int argc,char* argv[]){
+    if(argc>1 && std::string(argv[1])=="--uci"){
+        runUCI();
+        return 0;
+    }
     srand(time(0));
     std::array<char,64> board = {
         'r','n','b','q','k','b','n','r',

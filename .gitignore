@@ -3,3 +3,4 @@ cutechess/
 *.DS_Store
 source/Move Generation/move
 source/chess
+source/mainV2

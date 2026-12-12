@@ -4,3 +4,5 @@ cutechess/
 source/Move Generation/move
 source/chess
 source/mainV2
+bridge.py
+web.html

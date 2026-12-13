@@ -1,4 +1,3 @@
-```markdown
 # Aria-Reborn ♟️
 
 **AriaV3 — A new chapter in chess engine development.**
@@ -14,7 +13,6 @@ Aria-Reborn/
 ├── knowledge sources/
 └── source/
 
-```
 
 ## Development Goals
 

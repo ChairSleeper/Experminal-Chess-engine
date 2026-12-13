@@ -1,5 +1,4 @@
 #include <cstdint>
-#include<iostream>
 #include<array>
 #include "board.h"
 
@@ -81,6 +80,50 @@ bool CanRookMove(const Board &b,int from,int to){
     }
     return false;
 }
+
+bool CanBishopMove(const Board &b,int from,int to){
+    if(from==to){return false;}
+    std::uint64_t fromMask = 1ULL<<from;
+    std::uint64_t toMask = 1ULL<<to;
+    int fromRow = from/8;
+    int fromCol = from%8;
+    int toRow = to/8;
+    int toCol = to%8;
+    int rowDiff = toRow-fromRow;
+    int colDiff = toCol-fromCol;
+    bool isWhiteBishop = (fromMask & b.pieces[WB]) && !(toMask & b.White);
+    bool isBlackBishop = (fromMask & b.pieces[BB]) && !(toMask & b.Black);
+    if((isWhiteBishop || isBlackBishop) && (std::abs(rowDiff)==std::abs(colDiff))){
+        int step = std::abs(rowDiff);
+        if(rowDiff>0 && colDiff>0){//up-right
+            for(int i=1;i<step;i++){
+                if((fromMask<<9ULL) & b.BitBoard){return false;}
+                fromMask<<=9;
+            }
+        }
+        else if(rowDiff>0 && colDiff<0){//up-left
+            for(int i=1;i<step;i++){
+                if((fromMask<<7ULL) & b.BitBoard){return false;}
+                fromMask<<=7;
+            }
+        }
+        else if(rowDiff<0 && colDiff>0){//down-right
+            for(int i=1;i<step;i++){
+                if((fromMask>>7ULL) & b.BitBoard){return false;}
+                fromMask>>=7;
+            }
+        }
+        else if(rowDiff<0 && colDiff<0){//down-left
+            for(int i=1;i<step;i++){
+                if((fromMask>>9ULL) & b.BitBoard){return false;}
+                fromMask>>=9;
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
 int main(){
     Board b;
     b.pieces[WP] = 0xFF00ULL;

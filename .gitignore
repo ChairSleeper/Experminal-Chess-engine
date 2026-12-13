@@ -1,8 +1,9 @@
-cutechess/
 .DS_Store
 *.DS_Store
-source/Move Generation/move
-source/chess
-source/mainV2
+source/move
 bridge.py
 web.html
+source/engine
+source/uci.cpp
+source/move.h
+source/main.cpp

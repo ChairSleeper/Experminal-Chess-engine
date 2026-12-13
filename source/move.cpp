@@ -34,6 +34,53 @@ bool CanPawnMove(const Board &b,int from,int to){
     }
     return false;
 }
+
+bool CanRookMove(const Board &b,int from,int to){
+    if(from==to){return false;}
+    std::uint64_t fromMask = 1ULL<<from;
+    std::uint64_t toMask = 1ULL<<to;
+    int Fromrow = from/8;
+    int Fromcol = from%8;
+    int Torow = to/8;
+    int Tocol = to%8;
+    bool isWhiteRook = (fromMask & b.pieces[WR]) && !(toMask & b.White);
+    bool isBlackRook = (fromMask & b.pieces[BR]) && !(toMask & b.Black);
+    if(isWhiteRook || isBlackRook){
+        if(Fromrow==Torow && Fromcol!=Tocol){
+            int step = Fromcol-Tocol;
+            if(step>0){//right to left
+                for(int i=1;i<step;i++){
+                    if((fromMask >> 1ULL) & b.BitBoard){return false;}
+                    fromMask>>=1;
+                }
+            }
+            else if(step<0){//left to right
+                for(int i=++step;i<0;i++){
+                    if((fromMask << 1ULL) & b.BitBoard){return false;}
+                    fromMask<<=1;
+                }
+            }
+            return true;
+        }
+        else if(Fromcol==Tocol && Fromrow!=Torow){
+            int step = Fromrow-Torow;
+            if(step>0){
+                for(int i=1;i<step;i++){
+                    if((fromMask>>8ULL) & b.BitBoard){return false;}
+                    fromMask>>=8;
+                }
+            }
+            else if(step<0){
+                for(int i=++step;i<0;i++){
+                    if((fromMask<<8ULL) & b.BitBoard){return false;}
+                    fromMask<<=8;
+                }
+            }
+            return true;
+        }
+    }
+    return false;
+}
 int main(){
     Board b;
     b.pieces[WP] = 0xFF00ULL;

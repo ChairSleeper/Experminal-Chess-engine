@@ -10,6 +10,8 @@ struct Board{
     std::uint64_t White = 0ULL;
     std::uint64_t Black = 0ULL;
     std::uint64_t BitBoard = 0ULL;
+    int enPassantSq = -1;
+    std::uint8_t castlingRights = 0b1111;
     void UpdateBoard(){
         White = pieces[WP] | pieces[WR] | pieces[WN] | pieces[WB] | pieces[WK] | pieces[WQ];
         Black = pieces[BP] | pieces[BR] | pieces[BN] | pieces[BB] | pieces[BK] | pieces[BQ];

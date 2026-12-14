@@ -5,5 +5,4 @@ bridge.py
 web.html
 source/engine
 source/uci.cpp
-source/move.h
 source/main.cpp

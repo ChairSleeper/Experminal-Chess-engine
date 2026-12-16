@@ -37,3 +37,4 @@ struct Board{
     }
 };
 void printBitBoard(std::uint64_t bitboard);
+void printBoard(const Board &b);

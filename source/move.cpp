@@ -365,10 +365,8 @@ bool IsLegalMove(const Board &b,int from,int to){
     MakeMove(copy,from,to);
     return !IsInCheck(copy,isWhite);
 }
-
-std::vector<Move> GenerateLegalMoves(const Board &b,bool whiteToMove){
-    std::vector<Move> moves;
-    moves.reserve(64);
+MoveList GenerateLegalMoves(const Board &b,bool whiteToMove){
+    MoveList list;
     std::uint64_t friendly = whiteToMove ? b.White : b.Black;
     while(friendly){
         int from = __builtin_ctzll(friendly);
@@ -378,21 +376,21 @@ std::vector<Move> GenerateLegalMoves(const Board &b,bool whiteToMove){
             bool isWhitePromo = whiteToMove && ((1ULL<<from) & b.pieces[WP]) && (to/8)==7;
             bool isBlackPromo = !whiteToMove && ((1ULL<<from) & b.pieces[BP]) && (to/8)==0;
             if(isWhitePromo){
-                moves.push_back({from,to,WQ});
-                moves.push_back({from,to,WR});
-                moves.push_back({from,to,WB});
-                moves.push_back({from,to,WN});
+                list.push({from,to,WQ});
+                list.push({from,to,WR});
+                list.push({from,to,WB});
+                list.push({from,to,WN});
             }
             else if(isBlackPromo){
-                moves.push_back({from,to,BQ});
-                moves.push_back({from,to,BR});
-                moves.push_back({from,to,BB});
-                moves.push_back({from,to,BN});
+                list.push({from,to,BQ});
+                list.push({from,to,BR});
+                list.push({from,to,BB});
+                list.push({from,to,BN});
             }
             else{
-                moves.push_back({from,to,-1});
+                list.push({from,to,-1});
             }
         }
     }
-    return moves;
+    return list;
 }

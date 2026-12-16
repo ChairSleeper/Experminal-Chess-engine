@@ -1,11 +1,20 @@
 #pragma once
 #include"board.h"
-#include<vector>
+#include<array>
 
 struct Move{
     int from;
     int to;
     int promotion = -1;//-1 = none, otherwise piece index (WQ,WR,WB,WN / BQ,BR,BB,BN)
+};
+
+struct MoveList{
+    std::array<Move,256> moves;
+    int count = 0;
+
+    void push(Move m){
+        moves[count++] = m;
+    }
 };
 
 bool IsStraightClear(const Board &b,int from,int to);
@@ -23,4 +32,4 @@ bool IsSquareAttacked(const Board &b,int sq,bool byWhite);
 bool IsInCheck(const Board &b,bool whiteKing);
 void MakeMove(Board &b,int from,int to,int promotion=-1);
 bool IsLegalMove(const Board &b,int from,int to);
-std::vector<Move> GenerateLegalMoves(const Board &b,bool whiteToMove);
+MoveList GenerateLegalMoves(const Board &b,bool whiteToMove);

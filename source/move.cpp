@@ -3,7 +3,6 @@
 #include<array>
 #include<cstdlib>
 #include<cstdint>
-#include<vector>
 
 constexpr std::uint64_t FILE_B = 0x0202020202020202ULL;
 constexpr std::uint64_t FILE_G = 0x4040404040404040ULL;

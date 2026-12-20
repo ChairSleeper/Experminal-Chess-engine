@@ -1,58 +1,339 @@
 #include "board.h"
 #include "move.h"
 #include <iostream>
-std::uint64_t Perft(const Board &b,int depth,bool turn){
-    if(depth==0){
-        return 1;
+#include <utility>
+#include<sstream>
+int eval(const Board& b){
+    int Pawn = 100;
+    int Rook = 500;
+    int Knight = 300;
+    int Bishop = 300;
+    int Queen = 900;
+    int King = 9999;
+    int whiteTotal = 0;
+    int blackTotal = 0;
+
+    static const std::array<int,64> PawnTable = {
+        0,0,0,0,0,0,0,0,
+        50,50,50,50,50,50,50,50,
+        10,10,20,30,30,20,10,10,
+        5,5,10,25,25,10,5,5,
+        0,0,0,20,20,0,0,0,
+        5,-5,-10,0,0,-10,-5,5,
+        5,10,10,-20,-20,10,10,5,
+        0,0,0,0,0,0,0,0
+    };
+
+    static const std::array<int,64> KnightTable = {
+        -50,-40,-30,-30,-30,-30,-40,-50,
+        -40,-20,0,0,0,0,-20,-40,
+        -30,0,10,15,15,10,0,-30,
+        -30,5,15,20,20,15,5,-30,
+        -30,0,15,20,20,15,0,-30,
+        -30,5,10,15,15,10,5,-30,
+        -40,-20,0,5,5,0,-20,-40,
+        -50,-40,-30,-30,-30,-30,-40,-50
+    };
+
+    static const std::array<int,64> BishopTable = {
+        -20,-10,-10,-10,-10,-10,-10,-20,
+        -10,0,0,0,0,0,0,-10,
+        -10,0,5,10,10,5,0,-10,
+        -10,5,5,10,10,5,5,-10,
+        -10,0,10,10,10,10,0,-10,
+        -10,10,10,10,10,10,10,-10,
+        -10,5,0,0,0,0,5,-10,
+        -20,-10,-10,-10,-10,-10,-10,-20
+    };
+
+    static const std::array<int,64> RookTable = {
+        0,0,0,0,0,0,0,0,
+        5,10,10,10,10,10,10,5,
+        -5,0,0,0,0,0,0,-5,
+        -5,0,0,0,0,0,0,-5,
+        -5,0,0,0,0,0,0,-5,
+        -5,0,0,0,0,0,0,-5,
+        -5,0,0,0,0,0,0,-5,
+        0,0,0,5,5,0,0,0
+    };
+
+    static const std::array<int,64> QueenTable = {
+        -20,-10,-10,-5,-5,-10,-10,-20,
+        -10,0,0,0,0,0,0,-10,
+        -10,0,5,5,5,5,0,-10,
+        -5,0,5,5,5,5,0,-5,
+        0,0,5,5,5,5,0,-5,
+        -10,5,5,5,5,5,0,-10,
+        -10,0,5,0,0,0,0,-10,
+        -20,-10,-10,-5,-5,-10,-10,-20
+    };
+
+    static const std::array<int,64> KingMiddleTable = {
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -30,-40,-40,-50,-50,-40,-40,-30,
+        -20,-30,-30,-40,-40,-30,-30,-20,
+        -10,-20,-20,-20,-20,-20,-20,-10,
+        20,20,0,0,0,0,20,20,
+        20,30,10,0,0,10,30,20
+    };
+
+    for(int i=0;i<64;i++){
+        std::uint64_t mask = 1ULL<<i;
+        if(!(b.BitBoard & mask)){continue;}
+
+        int mirror = (7-(i/8))*8+(i%8);
+
+        if(b.pieces[BP] & mask){blackTotal += Pawn + PawnTable[i];}
+        else if(b.pieces[BR] & mask){blackTotal += Rook + RookTable[i];}
+        else if(b.pieces[BN] & mask){blackTotal += Knight + KnightTable[i];}
+        else if(b.pieces[BB] & mask){blackTotal += Bishop + BishopTable[i];}
+        else if(b.pieces[BQ] & mask){blackTotal += Queen + QueenTable[i];}
+        else if(b.pieces[BK] & mask){blackTotal += King + KingMiddleTable[i];}
+        else if(b.pieces[WP] & mask){whiteTotal += Pawn + PawnTable[mirror];}
+        else if(b.pieces[WR] & mask){whiteTotal += Rook + RookTable[mirror];}
+        else if(b.pieces[WN] & mask){whiteTotal += Knight + KnightTable[mirror];}
+        else if(b.pieces[WB] & mask){whiteTotal += Bishop + BishopTable[mirror];}
+        else if(b.pieces[WQ] & mask){whiteTotal += Queen + QueenTable[mirror];}
+        else if(b.pieces[WK] & mask){whiteTotal += King + KingMiddleTable[mirror];}
     }
-    MoveList move = GenerateLegalMoves(b,turn);
-    std::uint64_t nodes = 0;
-    for(int i=0;i<move.count;i++){
-        Board copy = b;
-        MakeMove(copy,move.moves[i].from,move.moves[i].to,move.moves[i].promotion);
-        nodes+=Perft(copy,depth-1,!turn);
-    }
-    return nodes;
+    return whiteTotal - blackTotal;
 }
-void SetupKiwipete(Board &b){
+void OrderMoves(const Board& b,MoveList& moves){
+    int swapIndex = 0;
+    std::uint64_t allPawns = b.pieces[WP] | b.pieces[BP];
+    for(int i=0;i<moves.count;i++){
+        bool isCapture = (b.BitBoard & (1ULL<<moves.moves[i].to)) != 0;
+        bool isEnPassant = (moves.moves[i].to==b.enPassantSq) && ((allPawns & (1ULL<<moves.moves[i].from)) != 0);
+        if(isCapture || isEnPassant){
+            std::swap(moves.moves[i],moves.moves[swapIndex]);
+            swapIndex++;
+        }
+    }
+}
+int Quiescence(const Board& b,bool turn,int alpha,int beta){
+    int standPat = eval(b);
+    if(turn){
+        if(standPat>=beta){return beta;}
+        if(standPat>alpha){alpha = standPat;}
+    }else{
+        if(standPat<=alpha){return alpha;}
+        if(standPat<beta){beta = standPat;}
+    }
+    MoveList moves = GenerateLegalMoves(b,turn);
+    OrderMoves(b,moves);
+    uint64_t enemy = turn ? b.Black : b.White;
+    for(int i=0;i<moves.count;i++){
+        uint64_t toBit = 1ULL << moves.moves[i].to;
+        bool isCapture = (enemy & toBit) || (moves.moves[i].to==b.enPassantSq && (b.pieces[turn ? WP : BP] & (1ULL << moves.moves[i].from)));
+        if(!isCapture && moves.moves[i].promotion==-1){continue;}
+        Board tem = b;
+        MakeMove(tem,moves.moves[i].from,moves.moves[i].to,moves.moves[i].promotion);
+        int score = Quiescence(tem,!turn,alpha,beta);
+        if(turn){
+            if(score>=beta){return beta;}
+            if(score>alpha){alpha = score;}
+        }else{
+            if(score<=alpha){return alpha;}
+            if(score<beta){beta = score;}
+        }
+    }
+    return turn ? alpha : beta;
+}
+int MiniMax(const Board& b,int depth,bool turn,int alpha,int beta,History& hist){
+    uint64_t key = HashBoard(b,turn);
+    if(IsRepetition(hist,key)){return 0;}
+    if(depth==0){return Quiescence(b,turn,alpha,beta);}
+    MoveList moves = GenerateLegalMoves(b,turn);
+    if(moves.count==0){
+        if(IsInCheck(b,turn)){
+            return turn ? (-100000 - depth) : (100000 + depth);
+        }
+        return 0;
+    }
+
+    OrderMoves(b,moves);
+    hist.keys[hist.ply++] = key;
+
+    if(turn){
+        int MaxScore = -999999;
+        for(int i=0;i<moves.count;i++){
+            Board tem = b;
+            MakeMove(tem,moves.moves[i].from,moves.moves[i].to,moves.moves[i].promotion);
+            int score = MiniMax(tem,depth-1,!turn,alpha,beta,hist);
+            if(score>MaxScore){MaxScore = score;}
+            alpha = alpha<score ? score : alpha;
+            if(beta<=alpha){break;}
+        }
+        hist.ply--;
+        return MaxScore;
+    }else{
+        int MinScore = 999999;
+        for(int i=0;i<moves.count;i++){
+            Board tem = b;
+            MakeMove(tem,moves.moves[i].from,moves.moves[i].to,moves.moves[i].promotion);
+            int score = MiniMax(tem,depth-1,!turn,alpha,beta,hist);
+            if(score<MinScore){MinScore = score;}
+            beta = beta<score ? beta : score;
+            if(beta<=alpha){break;}
+        }
+        hist.ply--;
+        return MinScore;
+    }
+}
+Move FindBestMove(const Board& b,MoveList moves,bool turn,int depth,History& hist){
+    if(moves.count==0){return Move{};}
+    OrderMoves(b,moves);
+    int alpha = -999999;
+    int beta = 999999;
+    int bestScore = turn ? -999999 : 999999;
+    Move bestMove = moves.moves[0];
+    for(int i=0;i<moves.count;i++){
+        Board tem = b;
+        MakeMove(tem,moves.moves[i].from,moves.moves[i].to,moves.moves[i].promotion);
+        int score = MiniMax(tem,depth-1,!turn,alpha,beta,hist);
+        if(turn){
+            if(score>bestScore){
+                bestScore = score;
+                bestMove = moves.moves[i];
+            }
+            if(score>alpha){alpha = score;}
+        }else{
+            if(score<bestScore){
+                bestScore = score;
+                bestMove = moves.moves[i];
+            }
+            if(score<beta){beta = score;}
+        }
+    }
+    return bestMove;
+}
+void LoadFEN(Board& b,const std::string& fen,bool& turn){
     b.pieces.fill(0ULL);
-
-    b.pieces[WP] = (1ULL<<8)|(1ULL<<9)|(1ULL<<10)|(1ULL<<13)|(1ULL<<14)|(1ULL<<15)|(1ULL<<28)|(1ULL<<35);
-    b.pieces[WN] = (1ULL<<18)|(1ULL<<36);
-    b.pieces[WB] = (1ULL<<11)|(1ULL<<12);
-    b.pieces[WR] = (1ULL<<0)|(1ULL<<7);
-    b.pieces[WQ] = (1ULL<<21);
-    b.pieces[WK] = (1ULL<<4);
-    b.pieces[BP] = (1ULL<<23)|(1ULL<<25)|(1ULL<<44)|(1ULL<<46)|(1ULL<<48)|(1ULL<<50)|(1ULL<<51)|(1ULL<<53);
-    b.pieces[BN] = (1ULL<<41)|(1ULL<<45);
-    b.pieces[BB] = (1ULL<<40)|(1ULL<<54);
-    b.pieces[BR] = (1ULL<<56)|(1ULL<<63);
-    b.pieces[BQ] = (1ULL<<52);
-    b.pieces[BK] = (1ULL<<60);
-
+    b.castlingRights = 0;
     b.enPassantSq = -1;
-    b.castlingRights = 0b1111;
-    b.UpdateBoard();
-}
 
-int main(){
-    Board b;
-    b.UpdateBoard();
-SetupKiwipete(b);
-printBoard(b);
-for(int i=1;i<=3;i++){
-    std::cout<<"Depth "<<i<<": "<<Perft(b,i,true)<<"\n";
-}
+    std::istringstream ss(fen);
+    std::string boardPart,sidePart,castlePart,epPart;
+    ss >> boardPart >> sidePart >> castlePart >> epPart;
 
-    /*for(int i=0;i<list.count;i++){
-        Move m = list.moves[i];
-        std::cout<<m.from<<" "<<m.to<<std::endl;
-        MakeMove(b,m.from,m.to);
-        printBoard(b);
-    }*/
-    int depth = 4;
-    for(int i=0;i<=depth;i++){
-        std::cout<<"Depth " << i << ":" <<Perft(b,i,true)<<std::endl;
+    int rank = 7,file = 0;
+    for(char c : boardPart){
+        if(c=='/'){rank--;file = 0;}
+        else if(c>='1' && c<='8'){file += (c - '0');}
+        else{
+            int sq = rank * 8 + file;
+            int p = -1;
+            switch(c){
+                case 'P': p = WP; break;
+                case 'N': p = WN; break;
+                case 'B': p = WB; break;
+                case 'R': p = WR; break;
+                case 'Q': p = WQ; break;
+                case 'K': p = WK; break;
+                case 'p': p = BP; break;
+                case 'n': p = BN; break;
+                case 'b': p = BB; break;
+                case 'r': p = BR; break;
+                case 'q': p = BQ; break;
+                case 'k': p = BK; break;
+            }
+            if(p!=-1){b.pieces[p] |= (1ULL << sq);}
+            file++;
+        }
     }
+
+    turn = (sidePart=="w");
+
+    // Verify these 4 bits match your castlingRights order in move.cpp
+    for(char c : castlePart){
+        if(c=='K'){b.castlingRights |= 0b0001;}
+        if(c=='Q'){b.castlingRights |= 0b0010;}
+        if(c=='k'){b.castlingRights |= 0b0100;}
+        if(c=='q'){b.castlingRights |= 0b1000;}
+    }
+
+    if(epPart!="-" && epPart.size()==2){
+        b.enPassantSq = (epPart[1] - '1') * 8 + (epPart[0] - 'a');
+    }
+
+    b.UpdateBoard();
+}
+
+void UCILoop(){
+    Board b;
+    bool turn = true;
+    History hist;
+    hist.keys[hist.ply++] = HashBoard(b,turn);
+
+    std::string line;
+    while(std::getline(std::cin,line)){
+        if(line.empty()){continue;}
+        std::istringstream ss(line);
+        std::string cmd;
+        ss >> cmd;
+
+        if(cmd=="uci"){
+            std::cout<<"id name Experimental Chess Engine"<<std::endl;
+            std::cout<<"id author Harsh"<<std::endl;
+            std::cout<<"uciok"<<std::endl;
+        }else if(cmd=="isready"){
+            std::cout<<"readyok"<<std::endl;
+        }else if(cmd=="ucinewgame"){
+            b = Board();
+            turn = true;
+            hist.ply = 0;
+            hist.keys[hist.ply++] = HashBoard(b,turn);
+        }else if(cmd=="position"){
+            std::string token;
+            ss >> token;
+            if(token=="startpos"){
+                b = Board();
+                turn = true;
+                ss >> token; // consumes "moves" if present
+            }else if(token=="fen"){
+                std::string fen;
+                while(ss >> token && token!="moves"){
+                    fen += token + " ";
+                }
+                LoadFEN(b,fen,turn);
+            }
+
+            hist.ply = 0;
+            hist.keys[hist.ply++] = HashBoard(b,turn);
+
+            if(token=="moves"){
+                std::string moveStr;
+                while(ss >> moveStr){
+                    int from,to,promo = -1;
+                    if(strToMove(moveStr,from,to,promo,turn)){
+                        MakeMove(b,from,to,promo);
+                        turn = !turn;
+                        if(hist.ply<1024){hist.keys[hist.ply++] = HashBoard(b,turn);}
+                    }
+                }
+            }
+        }else if(cmd=="go"){
+            int depth = 4;
+            std::string token;
+            while(ss >> token){
+                if(token=="depth"){ss >> depth;}
+            }
+            MoveList moves = GenerateLegalMoves(b,turn);
+            if(moves.count==0){
+                std::cout<<"bestmove 0000"<<std::endl;
+            }else{
+                Move best = FindBestMove(b,moves,turn,depth,hist);
+                std::cout<<"bestmove "<<moveToStr(best.from,best.to,best.promotion)<<std::endl;
+            }
+        }else if(cmd=="quit"){
+            break;
+        }
+    }
+}
+int main(){
+    InitZobrist();
+    UCILoop();
     return 0;
 }

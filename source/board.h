@@ -36,5 +36,18 @@ struct Board{
         BitBoard = White | Black;
     }
 };
+struct History{
+    uint64_t keys[1024];
+    int ply = 0;
+};
+
+void InitZobrist();
+uint64_t HashBoard(const Board& b,bool turn);
+bool IsRepetition(const History& hist,uint64_t key);
 void printBitBoard(std::uint64_t bitboard);
 void printBoard(const Board &b);
+std::string moveToStr(int from,int to,int promotion = -1);
+bool strToMove(const std::string &s,int &from,int &to,int &promotion,bool whiteToMove);
+std::string moveToSAN(const Board &b,int from,int to,int promotion = -1);
+void InitZobrist();
+uint64_t HashBoard(const Board& b,bool turn);
